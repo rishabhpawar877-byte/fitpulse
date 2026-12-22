@@ -1,0 +1,6 @@
+{
+  "name": "FitPulse",
+  "description": "Fitness tracker that monitors daily steps, workouts, and calories burned with AI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
