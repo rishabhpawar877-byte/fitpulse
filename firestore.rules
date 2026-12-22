@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWorkoutItem(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.category is string &&
+             data.category in ['Running', 'Cycling', 'Strength', 'HIIT', 'Walking', 'Yoga', 'Swimming'] &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+             data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 20000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidDailyStats(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.steps is int && data.steps >= 0 && data.steps <= 500000 &&
+             data.stepGoal is int && data.stepGoal >= 100 && data.stepGoal <= 500000 &&
+             data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 100000 &&
+             data.activeMinutes is int && data.activeMinutes >= 0 && data.activeMinutes <= 1440 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/workouts/{workoutId} {
+      allow get: if isOwner(userId) && isValidId(workoutId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(workoutId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'durationMinutes', 'caloriesBurned', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'category', 'durationMinutes', 'caloriesBurned', 'createdAt']) &&
+                       isValidWorkoutItem(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(workoutId) &&
+                       isValidWorkoutItem(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'durationMinutes', 'caloriesBurned']);
+      allow delete: if isOwner(userId) && isValidId(workoutId);
+    }
+
+    match /users/{userId}/daily_stats/{dateId} {
+      allow get: if isOwner(userId) && isValidId(dateId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(dateId) &&
+                       incoming().keys().hasAll(['userId', 'steps', 'stepGoal', 'caloriesBurned', 'activeMinutes', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'steps', 'stepGoal', 'caloriesBurned', 'activeMinutes', 'updatedAt']) &&
+                       isValidDailyStats(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(dateId) &&
+                       isValidDailyStats(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['steps', 'stepGoal', 'caloriesBurned', 'activeMinutes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(dateId);
+    }
+  }
+}

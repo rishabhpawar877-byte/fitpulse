@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "WorkoutItem": {
+      "title": "WorkoutItem",
+      "description": "A logged workout session belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the workout (1-100 characters)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Running", "Cycling", "Strength", "HIIT", "Walking", "Yoga", "Swimming"],
+          "description": "Workout activity category."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Workout duration in minutes (1-1440)."
+        },
+        "caloriesBurned": {
+          "type": "integer",
+          "description": "Calories burned during workout (0-20000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workout was logged (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "category", "durationMinutes", "caloriesBurned", "createdAt"]
+    },
+    "DailyStats": {
+      "title": "DailyStats",
+      "description": "Daily step count, goal, calories, and active minutes for a specific date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "steps": {
+          "type": "integer",
+          "description": "Steps recorded for the date (0-500000)."
+        },
+        "stepGoal": {
+          "type": "integer",
+          "description": "Daily step target (100-500000)."
+        },
+        "caloriesBurned": {
+          "type": "integer",
+          "description": "Total calories burned for the date (0-100000)."
+        },
+        "activeMinutes": {
+          "type": "integer",
+          "description": "Total active minutes for the date (0-1440)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "steps", "stepGoal", "caloriesBurned", "activeMinutes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutItem" },
+      "description": "User-scoped logged workouts."
+    },
+    "/users/{userId}/daily_stats/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyStats" },
+      "description": "User-scoped daily activity stats keyed by ISO date."
+    }
+  }
+}
